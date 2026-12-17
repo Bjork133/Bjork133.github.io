@@ -1,0 +1,163 @@
+export type OrbMode = 'intro' | 'raft' | 'encui' | 'libcore'
+export type Locale = 'ru' | 'en'
+export const LOCALES: Locale[] = ['ru', 'en']
+
+export type Project = {
+  id: Exclude<OrbMode, 'intro'>
+  name: string
+  stack: string
+  tagline: string
+  description: string
+  features: string[]
+  links: { label: string; href: string }[]
+}
+
+export type Dictionary = {
+  nav: { label: string; intro: string; pager: string; switchLanguage: string }
+  intro: {
+    ariaLabel: string
+    kicker: string
+    lead: string
+    body: string
+    projectsLink: string
+  }
+  footer: string
+  projects: Project[]
+}
+
+export const CAPTIONS: Record<OrbMode, string> = {
+  intro: '$ whoami --focus cryptography',
+  raft: '$ raft encrypt --kdf pbkdf2 --mac hmac-sha256',
+  encui: '$ encui --cipher conway-aes --gens 32',
+  libcore: '$ cmake --build libcore && ./libsorter',
+}
+
+const LINKS = {
+  raft: [{ label: 'github.com/Bjork133/raft', href: 'https://github.com/Bjork133/raft' }],
+  encui: [
+    { label: 'github.com/Bjork133/encui', href: 'https://github.com/Bjork133/encui' },
+    { label: 'github.com/Bjork133/encui-py', href: 'https://github.com/Bjork133/encui-py' },
+  ],
+  libcore: [{ label: 'github.com/Bjork133/libcore', href: 'https://github.com/Bjork133/libcore' }],
+}
+
+export const DICTIONARY: Record<Locale, Dictionary> = {
+  ru: {
+    nav: { label: 'Разделы', intro: 'о себе', pager: 'Страницы', switchLanguage: 'Язык сайта' },
+    intro: {
+      ariaLabel: 'О Bjork133',
+      kicker: '// криптография · rust · python · c/c++',
+      lead: 'Разработчик, который занимается прикладной криптографией: проектирует схемы шифрования, собирает защищённые файловые контейнеры и делает вокруг них удобные терминальные, консольные и оконные инструменты.',
+      body: 'Основной язык — Rust, эталонные реализации — на Python, системный код — на C/C++. Форматы версионируются, а результат одной реализации обязан расшифровываться другой.',
+      projectsLink: 'проекты',
+    },
+    footer: '© Bjork133 · сначала шифруй, потом подписывай',
+    projects: [
+      {
+        id: 'raft',
+        name: 'raft',
+        stack: 'Rust · Tauri 2',
+        tagline: 'RAFT CRYPT — система защиты файлов',
+        description:
+          'Кроссплатформенный шифровальщик файлов: общая библиотека raft-core, консольная утилита raft и оконное приложение raft-gui для Linux и Windows. Версия на Rust читает контейнеры v1–v3 эталона на Python и пишет актуальный v3 без изменения формата.',
+        features: [
+          'AES-256-CTR и HMAC-SHA256: сначала шифрование, затем имитовставка',
+          'Ключи выводятся из пароля через PBKDF2, 200 000 итераций',
+          'Двойное дно, стеганографические обложки, разбиение на части, срок жизни, шредер',
+          'Имитовставка проверяется до записи результата на диск',
+          'Перекрёстные тесты Python и Rust в обе стороны',
+        ],
+        links: LINKS.raft,
+      },
+      {
+        id: 'encui',
+        name: 'encui',
+        stack: 'Rust · Python · Textual',
+        tagline: 'Терминальный интерфейс для шифрования',
+        description:
+          'Интерактивная терминальная оболочка для работы с шифрами. Оригинал написан на Rust; порт encui-py на Python и Textual объединяет оболочку и криптоядро в одно автономное приложение с побайтовой совместимостью с версией на Rust.',
+        features: [
+          'Conway-AES: XOR, N обратимых поколений клеточного автомата, затем AES-256-CTR',
+          'AES-256-GCM и ChaCha20-Poly1305 с проверкой целостности',
+          'Шифр Вернама, Виженера и Цезаря для учебных сценариев',
+          'Файлы .bin / .hex / .txt на Windows, Linux и macOS',
+        ],
+        links: LINKS.encui,
+      },
+      {
+        id: 'libcore',
+        name: 'libcore',
+        stack: 'C · C++ · CMake',
+        tagline: 'Ядро LibSorter',
+        description:
+          'Ядро программы для управления физической библиотекой — первая часть проекта LibSorter. Системная основа, на которую будут опираться следующие компоненты.',
+        features: [
+          'Написано на C и C++, сборка через CMake',
+          'Первый модуль более крупного проекта LibSorter',
+          'Открытый код под лицензией GPL-3.0',
+        ],
+        links: LINKS.libcore,
+      },
+    ],
+  },
+  en: {
+    nav: { label: 'Sections', intro: 'about', pager: 'Pages', switchLanguage: 'Site language' },
+    intro: {
+      ariaLabel: 'About Bjork133',
+      kicker: '// cryptography · rust · python · c/c++',
+      lead: 'A developer working in applied cryptography: designing encryption schemes, building secure file containers and wrapping them in practical TUI, CLI and GUI tools.',
+      body: 'Rust is the main language, reference implementations live in Python, system code in C/C++. Formats are versioned, and output from one implementation must decrypt in the other.',
+      projectsLink: 'projects',
+    },
+    footer: '© Bjork133 · encrypt-then-MAC',
+    projects: [
+      {
+        id: 'raft',
+        name: 'raft',
+        stack: 'Rust · Tauri 2',
+        tagline: 'RAFT CRYPT — file protection system',
+        description:
+          'A cross-platform file encryptor: the shared raft-core library, the raft CLI and the raft-gui desktop app for Linux and Windows. The Rust version reads v1–v3 containers from the Python reference and writes the current v3 without changing the format.',
+        features: [
+          'AES-256-CTR + HMAC-SHA256 in an encrypt-then-MAC scheme',
+          'Password-derived keys via PBKDF2, 200,000 iterations',
+          'Hidden volumes, stego covers, file splitting, TTL, shredder',
+          'HMAC is verified before anything is written to disk',
+          'Cross-language Python ↔ Rust tests in both directions',
+        ],
+        links: LINKS.raft,
+      },
+      {
+        id: 'encui',
+        name: 'encui',
+        stack: 'Rust · Python · Textual',
+        tagline: 'TUI for encryption and decryption',
+        description:
+          'An interactive terminal shell for working with ciphers. The original is written in Rust; the encui-py port on Python and Textual merges the shell and crypto core into one standalone app, byte-compatible with the Rust version.',
+        features: [
+          'Conway-AES: XOR, N reversible cellular-automaton generations, then AES-256-CTR',
+          'AES-256-GCM and ChaCha20-Poly1305 with integrity checks',
+          'Vernam/OTP, Vigenère and Caesar for teaching scenarios',
+          '.bin / .hex / .txt files on Windows, Linux and macOS',
+        ],
+        links: LINKS.encui,
+      },
+      {
+        id: 'libcore',
+        name: 'libcore',
+        stack: 'C · C++ · CMake',
+        tagline: 'LibSorter core',
+        description:
+          'The core of a program for managing a physical library — the first part of the LibSorter project. The system foundation the next components will build on.',
+        features: [
+          'Written in C and C++, built with CMake',
+          'First module of the larger LibSorter project',
+          'Open source under GPL-3.0',
+        ],
+        links: LINKS.libcore,
+      },
+    ],
+  },
+}
+
+export const PROJECT_IDS = DICTIONARY.ru.projects.map((p) => p.id)

@@ -29,7 +29,7 @@
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText =
     "position:absolute;inset:0;width:100%;height:100%;" +
-    "pointer-events:none;z-index:-1;opacity:.88";
+    "pointer-events:none;z-index:-1;opacity:.72";
   host.appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
@@ -40,12 +40,28 @@
 
   const CELL = 11;
   const RAMP = " .:-=+*#";
-  const COLORS = [
-    [42, 26, 9],
-    [90, 58, 14],
-    [201, 123, 24],
-    [242, 189, 92],
-  ];
+  const LEVELS = [0.15, 0.33, 0.68, 1];
+  let COLORS = [];
+
+  function readAccent() {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue("--topo-rgb")
+      .trim();
+    const parts = raw.split(/[\s,]+/).map(Number);
+    return parts.length === 3 && parts.every((n) => Number.isFinite(n))
+      ? parts
+      : [110, 255, 56];
+  }
+
+  function rebuildPalette() {
+    const base = readAccent();
+    COLORS = LEVELS.map((k) =>
+      base.map((c) => Math.round(c * k))
+    );
+  }
+
+  rebuildPalette();
+
   const FRAME_MS = 50;
   const SPEED = 0.4;
 
@@ -274,6 +290,12 @@
     rectsDirty = true;
   }, { passive: true });
   addEventListener("resize", resize);
+  addEventListener("themechange", () => {
+    rebuildPalette();
+    buildAtlas();
+    rectsDirty = true;
+    render(t);
+  });
   document.addEventListener("visibilitychange", () => {
     last = 0;
   });
