@@ -60,19 +60,35 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
     const ring = ringRef.current
     if (!box || !orb || !ring) return
 
+    // the light rig hangs on the orb itself, so the highlight tracks the cursor
+    // relative to the sphere's centre rather than to the middle of the viewport
+    let centerX = 0
+    let centerY = 0
+    let radius = 1
+
+    function measureOrb() {
+      const r = box!.getBoundingClientRect()
+      centerX = r.left + r.width / 2
+      centerY = r.top + r.height / 2
+      radius = Math.max(r.width, r.height) / 2 || 1
+    }
+
     const resize = () => {
       const { width, height } = box.getBoundingClientRect()
       const size = Math.min(width / (COLS * 0.6), height / (ROWS * 1.2)) * 0.96
       box.style.setProperty('--orb-fs', `${size}px`)
+      measureOrb()
     }
     const ro = new ResizeObserver(resize)
     ro.observe(box)
     resize()
 
+    const clampUnit = (v: number) => Math.max(-1, Math.min(1, v))
+
     const onPointer = (e: PointerEvent) => {
       const s = state.current
-      s.lx = (e.clientX / window.innerWidth) * 2 - 1
-      s.ly = (e.clientY / window.innerHeight) * 2 - 1
+      s.lx = clampUnit((e.clientX - centerX) / radius)
+      s.ly = clampUnit((e.clientY - centerY) / radius)
     }
     window.addEventListener('pointermove', onPointer, { passive: true })
 
