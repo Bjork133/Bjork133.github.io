@@ -13,7 +13,14 @@ export type Project = {
 }
 
 export type Dictionary = {
-  nav: { label: string; intro: string; pager: string; switchLanguage: string }
+  nav: {
+    label: string
+    intro: string
+    pager: string
+    switchLanguage: string
+    hintDesktop: string
+    hintMobile: string
+  }
   intro: {
     ariaLabel: string
     kicker: string
@@ -23,6 +30,19 @@ export type Dictionary = {
   }
   footer: string
   projects: Project[]
+}
+
+export const META: Record<Locale, { title: string; description: string }> = {
+  ru: {
+    title: 'Bjork133 — криптография на Rust, Python и C++',
+    description:
+      'Портфолио Bjork133: прикладная криптография, инструменты шифрования encui и RAFT CRYPT, ядро libcore.',
+  },
+  en: {
+    title: 'Bjork133 — cryptography in Rust, Python and C++',
+    description:
+      'Bjork133 portfolio: applied cryptography, the encui and RAFT CRYPT encryption tools, the libcore core.',
+  },
 }
 
 export const CAPTIONS: Record<OrbMode, string> = {
@@ -43,7 +63,14 @@ const LINKS = {
 
 export const DICTIONARY: Record<Locale, Dictionary> = {
   ru: {
-    nav: { label: 'Разделы', intro: 'о себе', pager: 'Страницы', switchLanguage: 'Язык сайта' },
+    nav: {
+      label: 'Разделы',
+      intro: 'о себе',
+      pager: 'Страницы',
+      switchLanguage: 'Язык сайта',
+      hintDesktop: 'колесо · ↑↓ · 1–4',
+      hintMobile: 'свайп · точки',
+    },
     intro: {
       ariaLabel: 'О Bjork133',
       kicker: '// криптография · rust · python · c/c++',
@@ -101,7 +128,14 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     ],
   },
   en: {
-    nav: { label: 'Sections', intro: 'about', pager: 'Pages', switchLanguage: 'Site language' },
+    nav: {
+      label: 'Sections',
+      intro: 'about',
+      pager: 'Pages',
+      switchLanguage: 'Site language',
+      hintDesktop: 'wheel · ↑↓ · 1–4',
+      hintMobile: 'swipe · dots',
+    },
     intro: {
       ariaLabel: 'About Bjork133',
       kicker: '// cryptography · rust · python · c/c++',

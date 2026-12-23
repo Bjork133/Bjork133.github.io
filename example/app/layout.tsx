@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google'
+import { META } from '@/components/portfolio/data'
 import './globals.css'
 
 const plexSans = IBM_Plex_Sans({
@@ -14,11 +15,7 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-jetbrains',
 })
 
-export const metadata: Metadata = {
-  title: 'Bjork133 — криптография на Rust, Python и C++',
-  description:
-    'Портфолио Bjork133: прикладная криптография, инструменты шифрования encui и RAFT CRYPT, ядро libcore.',
-}
+export const metadata: Metadata = META.ru
 
 export const viewport: Viewport = {
   colorScheme: 'dark',

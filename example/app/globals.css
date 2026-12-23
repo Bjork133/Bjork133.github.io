@@ -74,6 +74,16 @@
   }
 }
 
+/* faint grid + vignette behind everything, tuned to the amber orb */
+.site-backdrop {
+  background-image:
+    radial-gradient(ellipse at 30% 45%, transparent 0%, rgb(13 16 19 / 0.55) 72%, rgb(13 16 19 / 0.9) 100%),
+    linear-gradient(to right, rgb(227 165 72 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(227 165 72 / 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 56px 56px, 56px 56px;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

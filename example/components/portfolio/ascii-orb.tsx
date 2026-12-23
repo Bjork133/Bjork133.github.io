@@ -13,7 +13,12 @@ const HEX = '0123456789abcdef'
 const RAMP = ' .,:;-=+*#%@'
 const SPINES = ' .:|!lI[]#'
 const FRAME_MS = 1000 / 30
+const COARSE_FRAME_MS = 1000 / 15
 const TRANSITION_MS = 900
+const TAU = Math.PI * 2
+const TILT = 0.38
+const RING_PERIMETER = Math.round((TAU * RING_RADIUS) / (EXTENT / (COLS / 2)))
+const BAND = (EXTENT / (ROWS / 2)) * 0.5
 
 function hash(a: number, b: number, c: number) {
   let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0
@@ -38,6 +43,57 @@ function glyph(mode: OrbMode, b: number, h: number) {
       return RAMP[Math.min(RAMP.length - 1, Math.floor(b * RAMP.length))]
   }
 }
+
+// static geometry of every character cell: the spin is a pure yaw, so only
+// the longitude changes per frame and the rest is computed once
+type Cell = {
+  ring: number
+  inside: boolean
+  x: number
+  y: number
+  z: number
+  lon0: number
+  latGrid: boolean
+  cellLat: number
+  order: number
+}
+
+function buildCells(): Cell[] {
+  const cosTilt = Math.cos(TILT)
+  const sinTilt = Math.sin(TILT)
+  const cells: Cell[] = []
+  for (let r = 0; r < ROWS; r++) {
+    const y = ((r + 0.5 - ROWS / 2) / (ROWS / 2)) * EXTENT
+    for (let c = 0; c < COLS; c++) {
+      const x = ((c + 0.5 - COLS / 2) / (COLS / 2)) * EXTENT
+      const d2 = x * x + y * y
+      const dist = Math.sqrt(d2)
+      const ring = Math.abs(dist - RING_RADIUS) < BAND ? Math.atan2(y, x) / TAU + 0.5 : -1
+      if (d2 >= 1) {
+        cells.push({ ring, inside: false, x: 0, y: 0, z: 0, lon0: 0, latGrid: false, cellLat: 0, order: 0 })
+        continue
+      }
+      const z = Math.sqrt(1 - d2)
+      const ty = y * cosTilt - z * sinTilt
+      const tz = y * sinTilt + z * cosTilt
+      const lat = Math.asin(Math.max(-1, Math.min(1, ty)))
+      cells.push({
+        ring,
+        inside: true,
+        x,
+        y,
+        z,
+        lon0: Math.atan2(x, tz),
+        latGrid: Math.abs(Math.sin(lat * 6)) < 0.1,
+        cellLat: Math.floor(((lat + Math.PI / 2) / Math.PI) * 24),
+        order: hash(c, r, 7),
+      })
+    }
+  }
+  return cells
+}
+
+const CELLS = buildCells()
 
 export function AsciiOrb({ mode }: { mode: OrbMode }) {
   const boxRef = useRef<HTMLDivElement>(null)
@@ -85,33 +141,51 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
 
     const clampUnit = (v: number) => Math.max(-1, Math.min(1, v))
 
+    // touch screens do not hover: ignore finger drags and let the light wander
+    const coarse = window.matchMedia('(pointer: coarse)').matches
     const onPointer = (e: PointerEvent) => {
-      const s = state.current
-      s.lx = clampUnit((e.clientX - centerX) / radius)
-      s.ly = clampUnit((e.clientY - centerY) / radius)
+      if (e.pointerType === 'touch') return
+      const st = state.current
+      st.lx = clampUnit((e.clientX - centerX) / radius)
+      st.ly = clampUnit((e.clientY - centerY) / radius)
     }
-    window.addEventListener('pointermove', onPointer, { passive: true })
+    if (!coarse) window.addEventListener('pointermove', onPointer, { passive: true })
+
+    let targetX = (Math.random() * 2 - 1) * 0.7
+    let targetY = (Math.random() * 2 - 1) * 0.7
+    let nextTarget = 0
+    let prevDraw = 0
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const ringPerimeter = Math.round((2 * Math.PI * RING_RADIUS) / (EXTENT / (COLS / 2)))
-    const band = (EXTENT / (ROWS / 2)) * 0.5
-    const cosTilt = Math.cos(0.38)
-    const sinTilt = Math.sin(0.38)
+    const frameMs = coarse ? COARSE_FRAME_MS : FRAME_MS
 
     let raf = 0
     let last = 0
 
     const draw = (now: number) => {
-      const s = state.current
+      const st = state.current
       const t = reduced ? 4 : now / 1000
-      const spin = t * 0.35
-      const cosS = Math.cos(spin)
-      const sinS = Math.sin(spin)
-      const epoch = Math.floor(t * 3)
-      const progress = Math.min(1, (now - s.changedAt) / TRANSITION_MS)
 
-      let lx = s.lx * 0.8
-      let ly = s.ly * 0.8
+      if (coarse && !reduced) {
+        if (now >= nextTarget) {
+          targetX = (Math.random() * 2 - 1) * 0.7
+          targetY = (Math.random() * 2 - 1) * 0.7
+          nextTarget = now + 1500 + Math.random() * 1500
+        }
+        const dt = prevDraw ? Math.min(0.1, (now - prevDraw) / 1000) : 0
+        const k = 1 - Math.exp(-dt * 1.1)
+        st.lx += (targetX - st.lx) * k
+        st.ly += (targetY - st.ly) * k
+      }
+      prevDraw = now
+
+      const spin = t * 0.35
+      const spinMod = ((spin % TAU) + TAU) % TAU
+      const epoch = Math.floor(t * 3)
+      const progress = Math.min(1, (now - st.changedAt) / TRANSITION_MS)
+
+      let lx = st.lx * 0.8
+      let ly = st.ly * 0.8
       let lz = 0.75
       const ll = Math.hypot(lx, ly, lz)
       lx /= ll
@@ -120,44 +194,34 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
 
       let orbOut = ''
       let ringOut = ''
+      let i = 0
       for (let r = 0; r < ROWS; r++) {
-        const y = ((r + 0.5 - ROWS / 2) / (ROWS / 2)) * EXTENT
         for (let c = 0; c < COLS; c++) {
-          const x = ((c + 0.5 - COLS / 2) / (COLS / 2)) * EXTENT
-          const d2 = x * x + y * y
-          const dist = Math.sqrt(d2)
-
-          if (Math.abs(dist - RING_RADIUS) < band) {
-            const angle = Math.atan2(y, x) / (2 * Math.PI) + 0.5 - t * 0.02
-            const idx = Math.floor((((angle % 1) + 1) % 1) * ringPerimeter)
-            ringOut += RING_TEXT[idx % RING_TEXT.length]
+          const cell = CELLS[i++]
+          if (cell.ring >= 0) {
+            let a = (cell.ring - t * 0.02) % 1
+            if (a < 0) a += 1
+            ringOut += RING_TEXT[Math.floor(a * RING_PERIMETER) % RING_TEXT.length]
           } else {
             ringOut += ' '
           }
 
-          if (d2 >= 1) {
+          if (!cell.inside) {
             orbOut += ' '
             continue
           }
 
-          const z = Math.sqrt(1 - d2)
-          const ty = y * cosTilt - z * sinTilt
-          const tz = y * sinTilt + z * cosTilt
-          const ox = x * cosS - tz * sinS
-          const oz = x * sinS + tz * cosS
-          const lon = Math.atan2(ox, oz)
-          const lat = Math.asin(Math.max(-1, Math.min(1, ty)))
+          let lon = cell.lon0 - spinMod
+          if (lon < -Math.PI) lon += TAU
+          else if (lon > Math.PI) lon -= TAU
 
-          const lambert = Math.max(0, x * lx + y * ly + z * lz)
+          const lambert = Math.max(0, cell.x * lx + cell.y * ly + cell.z * lz)
           let b = 0.12 + lambert * 0.88
-          const onGrid = Math.abs(Math.sin(lon * 6)) < 0.1 || Math.abs(Math.sin(lat * 6)) < 0.1
-          if (onGrid) b = Math.min(1, b * 1.35 + 0.08)
+          if (cell.latGrid || Math.abs(Math.sin(lon * 6)) < 0.1) b = Math.min(1, b * 1.35 + 0.08)
 
-          const cellLon = Math.floor(((lon + Math.PI) / (2 * Math.PI)) * 48)
-          const cellLat = Math.floor(((lat + Math.PI / 2) / Math.PI) * 24)
-          const h = hash(cellLon, cellLat, epoch)
-          const useNew = hash(c, r, 7) < progress
-          orbOut += glyph(useNew ? s.mode : s.prev, b, h)
+          const cellLon = Math.floor(((lon + Math.PI) / TAU) * 48)
+          const h = hash(cellLon, cell.cellLat, epoch)
+          orbOut += glyph(cell.order < progress ? st.mode : st.prev, b, h)
         }
         orbOut += '\n'
         ringOut += '\n'
@@ -169,7 +233,7 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop)
       if (document.hidden) return
-      if (now - last < FRAME_MS) return
+      if (now - last < frameMs) return
       last = now
       draw(now)
     }
