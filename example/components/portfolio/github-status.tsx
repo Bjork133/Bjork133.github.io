@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 const USER = 'Bjork133'
 const FRESH_MS = 12 * 60 * 60 * 1000
 
-type GithubEvent = { type: string; created_at: string; repo?: { name: string } }
+type GithubRepo = { name: string; pushed_at: string; fork: boolean }
 type Status = { kind: 'loading' } | { kind: 'active'; repo: string } | { kind: 'idle' }
 
 export function GitHubStatus({ labels }: { labels: { loading: string; active: string; idle: string } }) {
@@ -14,15 +14,19 @@ export function GitHubStatus({ labels }: { labels: { loading: string; active: st
 
   useEffect(() => {
     let cancelled = false
-    fetch(`https://api.github.com/users/${USER}/events/public?per_page=30`, {
+    // repo pushed_at is fresher than the events feed, which lags behind pushes
+    fetch(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=10`, {
+      cache: 'no-store',
       headers: { Accept: 'application/vnd.github+json' },
     })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((events: GithubEvent[]) => {
+      .then((repos: GithubRepo[]) => {
         if (cancelled) return
-        const last = events.find((e) => e.type === 'PushEvent' && e.repo)
-        const fresh = last && Date.now() - Date.parse(last.created_at) < FRESH_MS
-        setStatus(fresh && last.repo ? { kind: 'active', repo: last.repo.name.replace(`${USER}/`, '') } : { kind: 'idle' })
+        const latest = repos
+          .filter((r) => !r.fork)
+          .sort((a, b) => Date.parse(b.pushed_at) - Date.parse(a.pushed_at))[0]
+        const fresh = latest && Date.now() - Date.parse(latest.pushed_at) < FRESH_MS
+        setStatus(fresh && latest ? { kind: 'active', repo: latest.name } : { kind: 'idle' })
       })
       .catch(() => {
         if (!cancelled) setStatus({ kind: 'idle' })
