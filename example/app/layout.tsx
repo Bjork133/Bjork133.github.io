@@ -15,7 +15,25 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-jetbrains',
 })
 
-export const metadata: Metadata = META.ru
+export const metadata: Metadata = {
+  ...META.ru,
+  metadataBase: new URL('https://bjork133.github.io'),
+  openGraph: {
+    type: 'website',
+    url: 'https://bjork133.github.io/',
+    siteName: 'Bjork133',
+    locale: 'ru_RU',
+    title: META.ru.title,
+    description: META.ru.description,
+    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'Bjork133' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: META.ru.title,
+    description: META.ru.description,
+    images: ['/og.jpg'],
+  },
+}
 
 export const viewport: Viewport = {
   colorScheme: 'dark',

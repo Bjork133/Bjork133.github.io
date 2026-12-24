@@ -1,14 +1,16 @@
-export type OrbMode = 'intro' | 'raft' | 'encui' | 'libcore'
+export type ProjectId = 'raft' | 'encui' | 'libcore'
+export type OrbMode = 'intro' | ProjectId | 'contact'
 export type Locale = 'ru' | 'en'
 export const LOCALES: Locale[] = ['ru', 'en']
 
 export type Project = {
-  id: Exclude<OrbMode, 'intro'>
+  id: ProjectId
   name: string
   stack: string
   tagline: string
   description: string
   features: string[]
+  snippet: { cmd: string; out: string }
   links: { label: string; href: string }[]
 }
 
@@ -16,6 +18,7 @@ export type Dictionary = {
   nav: {
     label: string
     intro: string
+    contact: string
     pager: string
     switchLanguage: string
     hintDesktop: string
@@ -27,6 +30,16 @@ export type Dictionary = {
     lead: string
     body: string
     projectsLink: string
+    skills: string[]
+    status: { loading: string; active: string; idle: string }
+  }
+  contact: {
+    ariaLabel: string
+    kicker: string
+    title: string
+    tagline: string
+    lead: string
+    links: { label: string; href: string }[]
   }
   footer: string
   projects: Project[]
@@ -50,6 +63,7 @@ export const CAPTIONS: Record<OrbMode, string> = {
   raft: '$ raft encrypt --kdf pbkdf2 --mac hmac-sha256',
   encui: '$ encui --cipher conway-aes --gens 32',
   libcore: '$ cmake --build libcore && ./libsorter',
+  contact: '$ cat ~/contacts.txt',
 }
 
 const LINKS = {
@@ -61,14 +75,20 @@ const LINKS = {
   libcore: [{ label: 'github.com/Bjork133/libcore', href: 'https://github.com/Bjork133/libcore' }],
 }
 
+const CONTACT_LINKS = [
+  { label: 'bjorkyotun133@gmail.com', href: 'mailto:bjorkyotun133@gmail.com' },
+  { label: 'github.com/Bjork133', href: 'https://github.com/Bjork133' },
+]
+
 export const DICTIONARY: Record<Locale, Dictionary> = {
   ru: {
     nav: {
       label: 'Разделы',
       intro: 'о себе',
+      contact: 'контакты',
       pager: 'Страницы',
       switchLanguage: 'Язык сайта',
-      hintDesktop: 'колесо · ↑↓ · 1–4',
+      hintDesktop: 'колесо · ↑↓ · 1–5',
       hintMobile: 'свайп · точки',
     },
     intro: {
@@ -77,6 +97,16 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       lead: 'Разработчик, который занимается прикладной криптографией: проектирует схемы шифрования, собирает защищённые файловые контейнеры и делает вокруг них удобные терминальные, консольные и оконные инструменты.',
       body: 'Основной язык — Rust, эталонные реализации — на Python, системный код — на C/C++. Форматы версионируются, а результат одной реализации обязан расшифровываться другой.',
       projectsLink: 'проекты',
+      skills: ['Rust', 'Python', 'C / C++', 'AES-256-CTR', 'HMAC-SHA256', 'PBKDF2', 'ChaCha20', 'Tauri'],
+      status: { loading: 'проверяю github…', active: 'работаю над', idle: 'занят' },
+    },
+    contact: {
+      ariaLabel: 'Контакты',
+      kicker: '// связь',
+      title: 'contact',
+      tagline: 'Почта и GitHub',
+      lead: 'Открыт к проектам, ревью и обсуждению криптографии. Пишите — отвечаю, когда не в коммите.',
+      links: CONTACT_LINKS,
     },
     footer: '© Bjork133 · сначала шифруй, потом подписывай',
     projects: [
@@ -94,6 +124,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
           'Имитовставка проверяется до записи результата на диск',
           'Перекрёстные тесты Python и Rust в обе стороны',
         ],
+        snippet: { cmd: 'raft encrypt report.pdf', out: 'ok · report.pdf.raft · v3' },
         links: LINKS.raft,
       },
       {
@@ -109,6 +140,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
           'Шифр Вернама, Виженера и Цезаря для учебных сценариев',
           'Файлы .bin / .hex / .txt на Windows, Linux и macOS',
         ],
+        snippet: { cmd: 'encui --cipher conway-aes --gens 32', out: 'Conway-AES · AES-256-CTR · 32 gens' },
         links: LINKS.encui,
       },
       {
@@ -123,6 +155,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
           'Первый модуль более крупного проекта LibSorter',
           'Открытый код под лицензией GPL-3.0',
         ],
+        snippet: { cmd: 'cmake --build build && ./libsorter', out: 'libsorter · libcore · GPL-3.0' },
         links: LINKS.libcore,
       },
     ],
@@ -131,9 +164,10 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     nav: {
       label: 'Sections',
       intro: 'about',
+      contact: 'contact',
       pager: 'Pages',
       switchLanguage: 'Site language',
-      hintDesktop: 'wheel · ↑↓ · 1–4',
+      hintDesktop: 'wheel · ↑↓ · 1–5',
       hintMobile: 'swipe · dots',
     },
     intro: {
@@ -142,6 +176,16 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       lead: 'A developer working in applied cryptography: designing encryption schemes, building secure file containers and wrapping them in practical TUI, CLI and GUI tools.',
       body: 'Rust is the main language, reference implementations live in Python, system code in C/C++. Formats are versioned, and output from one implementation must decrypt in the other.',
       projectsLink: 'projects',
+      skills: ['Rust', 'Python', 'C / C++', 'AES-256-CTR', 'HMAC-SHA256', 'PBKDF2', 'ChaCha20', 'Tauri'],
+      status: { loading: 'checking github…', active: 'working on', idle: 'busy' },
+    },
+    contact: {
+      ariaLabel: 'Contacts',
+      kicker: '// contact',
+      title: 'contact',
+      tagline: 'Email and GitHub',
+      lead: 'Open to projects, reviews and cryptography discussions. Write — I reply when I am not committing.',
+      links: CONTACT_LINKS,
     },
     footer: '© Bjork133 · encrypt-then-MAC',
     projects: [
@@ -159,6 +203,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
           'HMAC is verified before anything is written to disk',
           'Cross-language Python ↔ Rust tests in both directions',
         ],
+        snippet: { cmd: 'raft encrypt report.pdf', out: 'ok · report.pdf.raft · v3' },
         links: LINKS.raft,
       },
       {
@@ -174,6 +219,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
           'Vernam/OTP, Vigenère and Caesar for teaching scenarios',
           '.bin / .hex / .txt files on Windows, Linux and macOS',
         ],
+        snippet: { cmd: 'encui --cipher conway-aes --gens 32', out: 'Conway-AES · AES-256-CTR · 32 gens' },
         links: LINKS.encui,
       },
       {
@@ -188,6 +234,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
           'First module of the larger LibSorter project',
           'Open source under GPL-3.0',
         ],
+        snippet: { cmd: 'cmake --build build && ./libsorter', out: 'libsorter · libcore · GPL-3.0' },
         links: LINKS.libcore,
       },
     ],

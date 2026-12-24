@@ -99,7 +99,14 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const orbRef = useRef<HTMLPreElement>(null)
   const ringRef = useRef<HTMLPreElement>(null)
-  const state = useRef({ mode, prev: mode, changedAt: 0, lx: -0.45, ly: -0.5 })
+  const state = useRef({
+    mode,
+    prev: mode,
+    changedAt: 0,
+    lx: -0.45,
+    ly: -0.5,
+    ripple: null as { x: number; y: number; at: number } | null,
+  })
 
   useEffect(() => {
     const s = state.current
@@ -155,9 +162,23 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
     let targetY = (Math.random() * 2 - 1) * 0.7
     let nextTarget = 0
     let prevDraw = 0
+    let ringSpin = 0
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const frameMs = coarse ? COARSE_FRAME_MS : FRAME_MS
+
+    // tapping the orb sends a bright ring out from the click point
+    const onClick = (e: MouseEvent) => {
+      if (reduced) return
+      const r = box.getBoundingClientRect()
+      const rad = Math.max(r.width, r.height) / 2 || 1
+      state.current.ripple = {
+        x: clampUnit((e.clientX - (r.left + r.width / 2)) / rad) * EXTENT,
+        y: clampUnit((e.clientY - (r.top + r.height / 2)) / rad) * EXTENT,
+        at: performance.now(),
+      }
+    }
+    box.addEventListener('click', onClick)
 
     let raf = 0
     let last = 0
@@ -165,6 +186,7 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
     const draw = (now: number) => {
       const st = state.current
       const t = reduced ? 4 : now / 1000
+      const dt = prevDraw ? Math.min(0.1, (now - prevDraw) / 1000) : 0
 
       if (coarse && !reduced) {
         if (now >= nextTarget) {
@@ -172,7 +194,6 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
           targetY = (Math.random() * 2 - 1) * 0.7
           nextTarget = now + 1500 + Math.random() * 1500
         }
-        const dt = prevDraw ? Math.min(0.1, (now - prevDraw) / 1000) : 0
         const k = 1 - Math.exp(-dt * 1.1)
         st.lx += (targetX - st.lx) * k
         st.ly += (targetY - st.ly) * k
@@ -183,6 +204,18 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
       const spinMod = ((spin % TAU) + TAU) % TAU
       const epoch = Math.floor(t * 3)
       const progress = Math.min(1, (now - st.changedAt) / TRANSITION_MS)
+      // section change: a scan line sweeps the sphere and the ring spins up
+      const sinceChange = st.changedAt ? (now - st.changedAt) / TRANSITION_MS : 2
+      const kick = sinceChange >= 0 && sinceChange < 1 ? 1 - sinceChange : 0
+      const scanY = kick > 0 ? 1.2 - (1 - kick) * 2.4 : 99
+      ringSpin += dt * (0.02 + kick * 0.4)
+      const rip = st.ripple
+      let ripR = -1
+      if (rip) {
+        const elapsed = (now - rip.at) / 500
+        if (elapsed >= 1) st.ripple = null
+        else ripR = elapsed * 1.5
+      }
 
       let lx = st.lx * 0.8
       let ly = st.ly * 0.8
@@ -199,7 +232,7 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
         for (let c = 0; c < COLS; c++) {
           const cell = CELLS[i++]
           if (cell.ring >= 0) {
-            let a = (cell.ring - t * 0.02) % 1
+            let a = (cell.ring - ringSpin) % 1
             if (a < 0) a += 1
             ringOut += RING_TEXT[Math.floor(a * RING_PERIMETER) % RING_TEXT.length]
           } else {
@@ -218,6 +251,11 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
           const lambert = Math.max(0, cell.x * lx + cell.y * ly + cell.z * lz)
           let b = 0.12 + lambert * 0.88
           if (cell.latGrid || Math.abs(Math.sin(lon * 6)) < 0.1) b = Math.min(1, b * 1.35 + 0.08)
+          if (kick > 0) {
+            b = Math.min(1, b + kick * 0.25)
+            if (Math.abs(cell.y - scanY) < 0.09) b = 1
+          }
+          if (rip && ripR >= 0 && Math.abs(Math.hypot(cell.x - rip.x, cell.y - rip.y) - ripR) < 0.1) b = 1
 
           const cellLon = Math.floor(((lon + Math.PI) / TAU) * 48)
           const h = hash(cellLon, cell.cellLat, epoch)
@@ -248,13 +286,14 @@ export function AsciiOrb({ mode }: { mode: OrbMode }) {
       cancelAnimationFrame(raf)
       ro.disconnect()
       window.removeEventListener('pointermove', onPointer)
+      box.removeEventListener('click', onClick)
     }
   }, [])
 
   return (
     <div
       ref={boxRef}
-      className="relative flex h-full w-full items-center justify-center"
+      className="relative flex h-full w-full cursor-pointer items-center justify-center"
       aria-hidden="true"
     >
       <pre

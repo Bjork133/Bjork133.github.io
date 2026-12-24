@@ -12,11 +12,11 @@ import { cn } from '@/lib/utils'
 import { AsciiOrb } from './ascii-orb'
 import { CAPTIONS, DICTIONARY, META, PROJECT_IDS, type Locale, type OrbMode } from './data'
 import { LanguageSwitch } from './language-switch'
-import { IntroPanel, ProjectPanel } from './panels'
+import { ContactPanel, IntroPanel, ProjectPanel, TypedText } from './panels'
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-const SECTIONS: OrbMode[] = ['intro', ...PROJECT_IDS]
+const SECTIONS: OrbMode[] = ['intro', ...PROJECT_IDS, 'contact']
 const LOCALE_KEY = 'bjork133-locale'
 const STEP_LOCK_MS = 850
 const WHEEL_THRESHOLD = 40
@@ -192,7 +192,7 @@ export function Portfolio() {
     jumpTo(i)
   }
 
-  const labelFor = (id: OrbMode) => (id === 'intro' ? t.nav.intro : id)
+  const labelFor = (id: OrbMode) => (id === 'intro' ? t.nav.intro : id === 'contact' ? t.nav.contact : id)
 
   return (
     <div className="fixed inset-0 overflow-hidden overscroll-none">
@@ -204,7 +204,7 @@ export function Portfolio() {
             <span className="text-primary">{'>'}</span> bjork133
           </a>
           <div className="flex items-center gap-3 md:gap-6">
-            <nav aria-label={t.nav.label} className="hidden sm:block">
+            <nav aria-label={t.nav.label} className="hidden md:block">
               <ul className="flex items-center gap-4 md:gap-6">
                 {SECTIONS.map((id, i) => (
                   <li key={id}>
@@ -243,20 +243,20 @@ export function Portfolio() {
             <AsciiOrb mode={active} />
           </div>
           <p className="hidden font-mono text-xs text-muted-foreground md:block" aria-live="polite">
-            {CAPTIONS[active]}
-            <span className="ml-1 inline-block animate-pulse text-primary">_</span>
+            <TypedText text={CAPTIONS[active]} />
           </p>
         </div>
 
         <div className="relative h-full">
           {SECTIONS.map((id, i) => {
             const isActive = i === index
-            const project = i > 0 ? t.projects[i - 1] : null
+            const isContact = id === 'contact'
+            const project = i > 0 && !isContact ? t.projects[i - 1] : null
             return (
               <section
                 key={id}
                 id={id}
-                aria-label={project ? undefined : t.intro.ariaLabel}
+                aria-label={project ? undefined : isContact ? t.contact.ariaLabel : t.intro.ariaLabel}
                 aria-hidden={!isActive}
                 inert={!isActive}
                 className={cn(
@@ -272,9 +272,17 @@ export function Portfolio() {
                 >
                   <div className="my-auto ml-auto">
                     {project ? (
-                      <ProjectPanel project={project} index={i - 1} total={t.projects.length} active={isActive} />
+                      <ProjectPanel
+                        project={project}
+                        index={i - 1}
+                        total={t.projects.length}
+                        active={isActive}
+                        caption={CAPTIONS[id]}
+                      />
+                    ) : isContact ? (
+                      <ContactPanel active={isActive} copy={t.contact} caption={CAPTIONS[id]} />
                     ) : (
-                      <IntroPanel active={isActive} copy={t.intro} />
+                      <IntroPanel active={isActive} copy={t.intro} caption={CAPTIONS[id]} />
                     )}
                   </div>
                 </div>
@@ -284,7 +292,7 @@ export function Portfolio() {
 
           <nav
             aria-label={t.nav.pager}
-            className="absolute bottom-9 left-1/2 -translate-x-1/2 md:bottom-auto md:left-auto md:right-3 md:top-1/2 md:-translate-y-1/2 md:translate-x-0"
+            className="absolute bottom-14 left-1/2 -translate-x-1/2 md:bottom-auto md:left-auto md:right-3 md:top-1/2 md:-translate-y-1/2 md:translate-x-0"
           >
             <span
               aria-hidden="true"
